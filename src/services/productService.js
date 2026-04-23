@@ -41,3 +41,27 @@ export async function getProductById(id) {
     };
   }
 }
+
+export async function getProductsByCategory(category) {
+  try {
+    const response = await api.get(`/products/category/${category}`);
+
+    const products = response.data.map((product) => ({
+      id: product.id,
+      title: product.title,
+      price: product.price,
+      imageUrl: product.image,
+      category: product.category,
+    }));
+
+    return {
+      data: products,
+      success: true,
+    };
+  } catch (error) {
+    return {
+      error: error.message,
+      success: false,
+    };
+  }
+}
