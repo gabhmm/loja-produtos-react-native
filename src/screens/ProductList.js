@@ -9,17 +9,27 @@ import {
   TouchableOpacity,
   Alert,
   RefreshControl,
+  ScrollView,
 } from "react-native";
-import { getProducts } from "../services/productService";
+import { getProducts, getProductsByCategory } from "../services/productService";
 import { Ionicons } from "@expo/vector-icons";
+
+const categories = [
+  "electronics",
+  "jewelery",
+  "men's clothing",
+  "women's clothing",
+];
 
 export default function ProductList({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState(null);
 
   useLayoutEffect(() => {
     navigation.setOptions({
+      headerTitle: "Loja de Produtos",
       headerTitleAlign: "center",
       headerStyle: {
         backgroundColor: "#121212",
@@ -29,12 +39,12 @@ export default function ProductList({ navigation }) {
       headerTintColor: "#BB86FC",
       headerTitleStyle: {
         fontWeight: "bold",
-        fontSize: 20,
+        fontSize: 18,
       },
       headerLeft: () => (
         <TouchableOpacity style={styles.headerButton} onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={24} color="#BB86FC" />
-          <Text style={styles.headerButtonText}></Text>
+          <Text style={styles.headerButtonText}>Sair</Text>
         </TouchableOpacity>
       ),
       headerRight: () => (
@@ -42,8 +52,8 @@ export default function ProductList({ navigation }) {
           style={styles.headerButton}
           onPress={() => navigation.navigate("DeveloperInfo")}
         >
-          <Ionicons name="information-circle-outline" size={24} color="#BB86FC" />
-          <Text style={styles.headerButtonText}></Text>
+          <Ionicons name="people-outline" size={24} color="#BB86FC" />
+          <Text style={styles.headerButtonText}>Grupo</Text>
         </TouchableOpacity>
       ),
     });
@@ -72,8 +82,9 @@ export default function ProductList({ navigation }) {
 
       if (response.success) {
         setItems(response.data || []);
+        setSelectedCategory(null); // 🔥 garante filtro limpo
       } else {
-        Alert.alert("Erro", response.error || "Erro ao buscar produtos");
+        Alert.alert("Erro", response.error);
       }
     } catch (error) {
       Alert.alert("Erro", "Não foi possível carregar os produtos.");
@@ -83,8 +94,36 @@ export default function ProductList({ navigation }) {
     }
   }
 
+  async function handleFilter(category) {
+    setSelectedCategory(category);
+    setLoading(true);
+
+    try {
+      const response = await getProductsByCategory(category);
+
+      if (response.success) {
+        setItems(response.data);
+      } else {
+        Alert.alert("Erro", response.error);
+      }
+    } catch (error) {
+      Alert.alert("Erro", "Falha ao aplicar filtro.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function clearFilter() {
+    setSelectedCategory(null);
+    getItems();
+  }
+
   const onRefresh = () => {
-    getItems(true);
+    if (selectedCategory) {
+      handleFilter(selectedCategory);
+    } else {
+      getItems(true);
+    }
   };
 
   const renderProduct = useCallback(({ item }) => {
@@ -132,8 +171,38 @@ export default function ProductList({ navigation }) {
 
   return (
     <View style={styles.container}>
+      {/* 🔥 FILTRO DE CATEGORIA */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.categoryContainer}
+      >
+        <TouchableOpacity
+          style={[
+            styles.categoryButton,
+            selectedCategory === null && styles.categoryActive,
+          ]}
+          onPress={clearFilter}
+        >
+          <Text style={styles.categoryText}>Todos</Text>
+        </TouchableOpacity>
+
+        {categories.map((cat) => (
+          <TouchableOpacity
+            key={cat}
+            style={[
+              styles.categoryButton,
+              selectedCategory === cat && styles.categoryActive,
+            ]}
+            onPress={() => handleFilter(cat)}
+          >
+            <Text style={styles.categoryText}>{cat}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
       <FlatList
-        key="2-columns" // ✅ CORREÇÃO DO ERRO
+        key="2-columns"
         data={items}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderProduct}
@@ -147,7 +216,9 @@ export default function ProductList({ navigation }) {
         }
         ListEmptyComponent={
           <View style={styles.centerContainer}>
-            <Text style={{ color: "#E0E0E0" }}>Nenhum produto encontrado</Text>
+            <Text style={{ color: "#E0E0E0" }}>
+              Nenhum produto encontrado
+            </Text>
           </View>
         }
       />
@@ -160,29 +231,57 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#121212",
   },
+
+  categoryContainer: {
+    paddingHorizontal: 10,
+    marginVertical: 10,
+  },
+
+  categoryButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: "#1E1E1E",
+    borderRadius: 20,
+    marginRight: 8,
+  },
+
+  categoryActive: {
+    backgroundColor: "#BB86FC",
+  },
+
+  categoryText: {
+    color: "#FFF",
+    fontSize: 12,
+  },
+
   centerContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: "#121212",
   },
+
   headerButton: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 10,
   },
+
   headerButtonText: {
     color: "#BB86FC",
     marginLeft: 4,
     fontSize: 12,
     fontWeight: "600",
   },
+
   listContent: {
     padding: 10,
   },
+
   columnWrapper: {
     justifyContent: "space-between",
   },
+
   card: {
     backgroundColor: "#1E1E1E",
     width: "48%",
@@ -193,19 +292,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#333",
   },
+
   imageContainer: {
     width: "100%",
     height: 150,
     backgroundColor: "#FFF",
     padding: 10,
   },
+
   cardImage: {
     width: "100%",
     height: "100%",
   },
+
   cardBody: {
     padding: 12,
   },
+
   cardTitle: {
     fontSize: 14,
     fontWeight: "500",
@@ -213,18 +316,21 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     height: 40,
   },
+
   cardPrice: {
     fontSize: 18,
     fontWeight: "bold",
     color: "#BB86FC",
     marginBottom: 10,
   },
+
   buyButton: {
     backgroundColor: "#3700B3",
     paddingVertical: 8,
     borderRadius: 6,
     alignItems: "center",
   },
+
   buyButtonText: {
     color: "#FFF",
     fontSize: 12,
