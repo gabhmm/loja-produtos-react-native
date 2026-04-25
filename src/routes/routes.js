@@ -19,7 +19,7 @@ export default function Routes() {
         <AppStack.Screen
           name="ProductList"
           component={ProductList}
-          options={{ title: "Produtos" }}rr
+          options={{ title: "Produtos" }}
         />
         <AppStack.Screen
           name="ProductDetail"

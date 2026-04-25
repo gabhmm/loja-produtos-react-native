@@ -15,10 +15,10 @@ import { getProducts, getProductsByCategory } from "../services/productService";
 import { Ionicons } from "@expo/vector-icons";
 
 const categories = [
-  "electronics",
-  "jewelery",
-  "men's clothing",
-  "women's clothing",
+  { value: "electronics", label: "Eletrônicos" },
+  { value: "jewelery", label: "Joias" },
+  { value: "men's clothing", label: "Masculino" },
+  { value: "women's clothing", label: "Feminino" },
 ];
 
 export default function ProductList({ navigation }) {
@@ -82,7 +82,7 @@ export default function ProductList({ navigation }) {
 
       if (response.success) {
         setItems(response.data || []);
-        setSelectedCategory(null); // 🔥 garante filtro limpo
+        setSelectedCategory(null);
       } else {
         Alert.alert("Erro", response.error);
       }
@@ -171,7 +171,6 @@ export default function ProductList({ navigation }) {
 
   return (
     <View style={styles.container}>
-      {/* 🔥 FILTRO DE CATEGORIA */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -189,14 +188,14 @@ export default function ProductList({ navigation }) {
 
         {categories.map((cat) => (
           <TouchableOpacity
-            key={cat}
+            key={cat.value}
             style={[
               styles.categoryButton,
-              selectedCategory === cat && styles.categoryActive,
+              selectedCategory === cat.value && styles.categoryActive,
             ]}
-            onPress={() => handleFilter(cat)}
+            onPress={() => handleFilter(cat.value)}
           >
-            <Text style={styles.categoryText}>{cat}</Text>
+            <Text style={styles.categoryText}>{cat.label}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
